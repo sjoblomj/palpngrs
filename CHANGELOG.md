@@ -3,6 +3,32 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.4.0] - Unreleased
+This release replaces the API. Images are now written as indexed PNGs, so palette indices round-trip exactly, including when the palette contains duplicate colours, and PNG text entries can carry metadata.
+
+### Added
+- `IndexedPng`: a palettized image with its palette, an optional transparent index and text entries. Constructed with `IndexedPng::new(size, pixels, palette)`, `with_transparent_index` and `with_text`.
+- `write_png` writes an `IndexedPng` as an 8-bit indexed PNG, with the palette as PLTE, the transparent index as tRNS, and text entries as uncompressed iTXt chunks. Compression and filtering are fixed, so the same image always produces the same file.
+- `read_png` returns a `DecodedPng`: `Indexed` for indexed PNGs (indices and palette exactly as stored; 1-, 2- and 4-bit images are expanded), `Truecolour` for everything else (decoded to 8-bit RGBA). Text from tEXt, zTXt and iTXt chunks is read, including chunks after the image data.
+- `DecodedPng::to_palette(palette, Index0)` gives the image as indices into a palette. An indexed PNG whose palette equals the start of the given palette is taken verbatim; anything else is matched by colour. The returned `Conversion` says which happened and how many colours matched inexactly.
+- `IndexedPng::trim`, `place_on_canvas` and `blit` for cropping, placing an image on a canvas, and building sprite sheets.
+- `TextEntry`, `TruecolourPng`, `Index0` and `Conversion` types.
+- Error variants `Decode`, `Encode`, `PaletteTooLong` and `InvalidTextKeyword`.
+
+### Removed
+- `read_png(path, palette, trim, Palette0Pixels)`. Use `read_png(path)?.to_palette(palette, index0)`, then `trim(0)` if trimming is wanted. `Palette0Pixels::Opaque` corresponds to `Index0::Transparent`, and `Palette0Pixels::Transparent` to `Index0::TransparentOrPalette0`.
+- `palettized_image_to_png`, `palettized_image_with_metadata_to_png`, `draw_image_to_pixel_buffer` and `save_pixels_to_image_file`. Use `write_png`, with `place_on_canvas` for images that have offsets, and `with_transparent_index(0)` for transparent output. PNGs are no longer written as RGB or RGBA.
+- `PalettizedImageWithMetadata`, replaced by `IndexedPng` plus an `Offset`.
+- `Palette0Pixels`, replaced by `Index0`.
+- `Error::Image`, replaced by `Error::Decode` and `Error::Encode`.
+
+### Changed
+- Depends on the `png` crate instead of `image`, which reduces the dependency tree considerably.
+- Colour-matching no longer logs a warning for inexact matches; the count is returned in `Conversion::ColourMatched` instead.
+- `read_png` refuses PNGs that would need more than 512 MiB to decode.
+- Requires Rust 1.88 or newer (previously 1.85).
+
+
 ## [0.3.0] - 2026-05-23
 ### Added
 - `palettized_image_with_metadata_to_png` takes a full `PalettizedImageWithMetadata` and writes it to a PNG sized to the original canvas, so trimmed images produced by `read_png` can be round-tripped in one call.
