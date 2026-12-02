@@ -3,7 +3,7 @@
 All notable changes to this project will be documented in this file.
 
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-02
 This release replaces the API. Images are now written as indexed PNGs, so palette indices round-trip exactly, including when the palette contains duplicate colours, and PNG text entries can carry metadata.
 
 ### Added
